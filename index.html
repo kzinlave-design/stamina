@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StaminaOpt — Оптимизатор Windows</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0a;
+  --bg2: #111;
+  --blue: #4fc3f7;
+  --blue2: #0288d1;
+  --cyan: #00e5ff;
+  --gray: #9e9e9e;
+  --white: #e0e0e0;
+  --border: #1e3a5f;
+  --highlight: #1a3a5c;
+  --red: #ef5350;
+  --green: #66bb6a;
+  --yellow: #ffd54f;
+  --header-bg: #0d47a1;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: default;
+}
+
+/* SCANLINES */
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 1px, rgba(0,0,0,0.3) 1px, rgba(0,0,0,0.3) 2px);
+  pointer-events:none;
+  z-index:9999;
+}
+
+/* BIOS TOP BAR */
+.bios-topbar {
+  background: var(--header-bg);
+  color: #fff;
+  padding: 6px 0;
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  letter-spacing: 2px;
+  border-bottom: 2px solid #1565c0;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.bios-topbar span { color: var(--cyan); }
+
+/* BIOS NAV BAR */
+.bios-nav {
+  background: #0d1b2a;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  position: sticky;
+  top: 34px;
+  z-index: 999;
+  flex-wrap: wrap;
+}
+
+.bios-nav a {
+  color: var(--white);
+  text-decoration: none;
+  padding: 8px 18px;
+  font-size: 13px;
+  border-right: 1px solid var(--border);
+  transition: background 0.15s, color 0.15s;
+  letter-spacing: 1px;
+}
+
+.bios-nav a:hover, .bios-nav a.active {
+  background: var(--header-bg);
+  color: var(--cyan);
+}
+
+/* HERO - BIOS POST SCREEN */
+.hero {
+  background: #000;
+  padding: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-inner {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 60px 24px 80px;
+  width: 100%;
+}
+
+.post-line {
+  color: var(--white);
+  font-size: 13px;
+  line-height: 1.8;
+  opacity: 0;
+  animation: appear 0.1s forwards;
+}
+
+.post-line.delay1 { animation-delay: 0.3s; }
+.post-line.delay2 { animation-delay: 0.6s; }
+.post-line.delay3 { animation-delay: 0.9s; }
+.post-line.delay4 { animation-delay: 1.2s; }
+.post-line.delay5 { animation-delay: 1.5s; }
+.post-line.delay6 { animation-delay: 1.8s; }
+.post-line.delay7 { animation-delay: 2.1s; }
+.post-line.delay8 { animation-delay: 2.4s; }
+.post-line.delay9 { animation-delay: 2.7s; }
+.post-line.delay10 { animation-delay: 3.0s; }
+.post-line.delay11 { animation-delay: 3.3s; }
+.post-line.delay12 { animation-delay: 3.6s; }
+.post-line.delay13 { animation-delay: 3.9s; }
+
+@keyframes appear { to { opacity: 1; } }
+
+.post-ok { color: var(--green); }
+.post-err { color: var(--red); }
+.post-blue { color: var(--blue); }
+.post-cyan { color: var(--cyan); }
+.post-yellow { color: var(--yellow); }
+
+.hero-title-block {
+  margin: 32px 0 24px;
+  border: 1px solid var(--border);
+  padding: 20px 28px;
+  background: #0a1628;
+  opacity: 0;
+  animation: appear 0.1s 1.0s forwards;
+}
+
+.hero-title {
+  font-family: 'VT323', monospace;
+  font-size: clamp(42px, 8vw, 72px);
+  color: var(--cyan);
+  letter-spacing: 4px;
+  line-height: 1;
+  text-shadow: 0 0 20px rgba(0,229,255,0.5);
+}
+
+.hero-sub {
+  font-size: 13px;
+  color: var(--gray);
+  margin-top: 8px;
+  letter-spacing: 2px;
+}
+
+.hero-desc {
+  font-size: 14px;
+  color: var(--white);
+  margin-top: 16px;
+  line-height: 1.8;
+  max-width: 620px;
+}
+
+.bios-btns {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+  flex-wrap: wrap;
+  opacity: 0;
+  animation: appear 0.1s 2.0s forwards;
+}
+
+.btn-bios {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--header-bg);
+  color: #fff;
+  border: 1px solid var(--blue);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  padding: 10px 22px;
+  text-decoration: none;
+  letter-spacing: 1px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  cursor: pointer;
+}
+
+.btn-bios:hover {
+  background: var(--blue2);
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.btn-bios.primary {
+  background: #1b5e20;
+  border-color: var(--green);
+}
+.btn-bios.primary:hover {
+  background: #2e7d32;
+  color: var(--green);
+}
+
+/* BIOS SECTION WRAPPER */
+.bios-page {
+  background: var(--bg);
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* BIOS SECTION HEADER */
+.bios-section-header {
+  background: var(--header-bg);
+  color: #fff;
+  padding: 10px 20px;
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  letter-spacing: 3px;
+  margin-top: 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-left: 4px solid var(--cyan);
+}
+
+.bios-section-header .corner { color: var(--cyan); font-size: 16px; }
+
+/* TABLE STYLE */
+.bios-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--border);
+  margin: 0 0 8px;
+}
+
+.bios-table tr:nth-child(even) { background: #0d1b2a; }
+.bios-table tr:hover { background: var(--highlight); }
+
+.bios-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid #1a2e40;
+  vertical-align: top;
+}
+
+.bios-table .key {
+  color: var(--blue);
+  width: 38%;
+  white-space: nowrap;
+}
+
+.bios-table .val {
+  color: var(--white);
+}
+
+.bios-table .val .tag-en { color: var(--green); font-size: 11px; }
+.bios-table .val .tag-dis { color: var(--red); font-size: 11px; }
+.bios-table .val .tag-warn { color: var(--yellow); font-size: 11px; }
+
+/* BIOS BOX */
+.bios-box {
+  border: 1px solid var(--border);
+  padding: 20px 24px;
+  background: #0a1628;
+  margin: 8px 0;
+}
+
+.bios-box h3 {
+  color: var(--cyan);
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.bios-box p {
+  color: var(--gray);
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 8px;
+}
+
+.bios-box .step {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0;
+  align-items: baseline;
+}
+
+.bios-box .step .num {
+  color: var(--cyan);
+  flex-shrink: 0;
+  width: 24px;
+}
+
+.bios-box .step .txt { color: var(--white); font-size: 13px; line-height: 1.7; }
+.bios-box .step .txt .hl { color: var(--yellow); }
+
+/* GRID 2 COL */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+/* STATUS BAR */
+.bios-statusbar {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--border);
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+
+.status-item {
+  flex: 1;
+  min-width: 140px;
+  padding: 14px 16px;
+  border-right: 1px solid var(--border);
+  text-align: center;
+}
+
+.status-item:last-child { border-right: none; }
+
+.status-val {
+  font-family: 'VT323', monospace;
+  font-size: 28px;
+  color: var(--cyan);
+  display: block;
+  text-shadow: 0 0 10px rgba(0,229,255,0.4);
+}
+
+.status-lbl {
+  font-size: 11px;
+  color: var(--gray);
+  letter-spacing: 1px;
+  display: block;
+  margin-top: 2px;
+}
+
+/* WARNING BOX */
+.warn-box {
+  border: 1px solid var(--yellow);
+  background: #1a1500;
+  padding: 14px 18px;
+  display: flex;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.warn-box .icon { color: var(--yellow); font-size: 16px; flex-shrink: 0; }
+.warn-box .txt { font-size: 13px; color: var(--yellow); line-height: 1.7; }
+
+.safe-box {
+  border: 1px solid var(--green);
+  background: #001500;
+  padding: 14px 18px;
+  display: flex;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.safe-box .icon { color: var(--green); font-size: 16px; flex-shrink: 0; }
+.safe-box .txt { font-size: 13px; color: var(--green); line-height: 1.7; }
+
+/* TERMINAL */
+.terminal {
+  background: #000;
+  border: 1px solid #333;
+  padding: 0;
+  margin: 8px 0;
+}
+
+.term-bar {
+  background: #1a1a1a;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid #333;
+}
+
+.td { width:8px; height:8px; border-radius:50%; }
+.td.r{background:#ef5350;} .td.y{background:#ffd54f;} .td.g{background:#66bb6a;}
+.term-ttl { font-size:11px; color:#666; margin:0 auto; letter-spacing:1px; }
+
+.term-body {
+  padding: 16px 20px;
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.tl { display:flex; gap:10px; }
+.tp { color: var(--cyan); flex-shrink:0; }
+.tc { color: var(--white); }
+.tok { color: var(--green); }
+.twarn { color: var(--yellow); }
+.tcmt { color: #555; }
+
+/* BIOS KEY LEGEND */
+.bios-legend {
+  background: var(--header-bg);
+  border-top: 2px solid var(--blue2);
+  padding: 8px 16px;
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--white);
+}
+
+.bios-legend span { color: var(--cyan); }
+
+/* DOWNLOAD SECTION */
+.download-wrap {
+  background: #000;
+  border: 2px solid var(--green);
+  padding: 32px;
+  margin: 24px 0;
+  text-align: center;
+}
+
+.download-wrap .dl-title {
+  font-family: 'VT323', monospace;
+  font-size: 32px;
+  color: var(--green);
+  letter-spacing: 3px;
+  margin-bottom: 12px;
+}
+
+.dl-info {
+  font-size: 12px;
+  color: var(--gray);
+  margin-top: 12px;
+  letter-spacing: 1px;
+}
+
+/* FOOTER */
+footer {
+  background: var(--header-bg);
+  padding: 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 40px;
+  border-top: 2px solid var(--blue2);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.foot-logo {
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  color: var(--cyan);
+  letter-spacing: 2px;
+}
+
+.foot-copy {
+  font-size: 11px;
+  color: rgba(255,255,255,0.6);
+  letter-spacing: 1px;
+}
+
+.foot-link { color: var(--cyan); text-decoration: none; font-size: 12px; }
+.foot-link:hover { color: #fff; }
+
+/* TABS */
+.tab-row {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  margin: 0 0 0;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  padding: 9px 18px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  background: #0a0a0a;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  color: var(--gray);
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.15s;
+  margin-right: 2px;
+  margin-bottom: -1px;
+}
+
+.tab-btn.active {
+  background: var(--highlight);
+  color: var(--cyan);
+  border-color: var(--blue);
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* REVEAL */
+.reveal { opacity:0; transform:translateY(20px); transition: opacity 0.5s, transform 0.5s; }
+.reveal.vis { opacity:1; transform:translateY(0); }
+
+@media (max-width: 640px) {
+  .grid2, .grid3 { grid-template-columns: 1fr; }
+  .bios-table .key { width: 44%; }
+  footer { flex-direction: column; text-align: center; }
+  .bios-nav a { padding: 7px 10px; font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BIOS BAR -->
+<div class="bios-topbar">
+  StaminaOpt v2.0 &nbsp;|&nbsp; <span>kzinlave-design.github.io/stamina/</span> &nbsp;|&nbsp; Оптимизатор Windows
+</div>
+
+<!-- NAV -->
+<nav class="bios-nav">
+  <a href="#hero" class="active">ГЛАВНАЯ</a>
+  <a href="#features">ФУНКЦИИ</a>
+  <a href="#bios-guide">НАСТРОЙКА BIOS</a>
+  <a href="#gpu">GPU ПРОФИЛИ</a>
+  <a href="#laptop">НОУТБУКИ</a>
+  <a href="#debloat">DEBLOAT</a>
+  <a href="#hardware">ЖЕЛЕЗО</a>
+  <a href="#download">СКАЧАТЬ</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero" class="hero">
+  <div class="hero-inner">
+    <div class="post-line delay1">AMI BIOS v2.0.0 &nbsp; Copyright (C) 2025 StaminaOpt</div>
+    <div class="post-line delay2">CPU : <span class="post-blue">Intel/AMD — Detected</span> &nbsp;&nbsp; RAM : <span class="post-blue">Checking...</span> <span class="post-ok">OK</span></div>
+    <div class="post-line delay3">Initializing optimization modules... &nbsp;<span class="post-ok">[PASS]</span></div>
+    <div class="post-line delay4">Loading StaminaOpt core engine... &nbsp;&nbsp;&nbsp;<span class="post-ok">[PASS]</span></div>
+    <div class="post-line delay5">Checking Windows version... &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="post-ok">[WIN10/11]</span></div>
+    <div class="post-line delay6">Scanning for bloatware... &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="post-ok">[FOUND — READY TO CLEAN]</span></div>
+    <div class="post-line delay7">Telemetry status... &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="post-err">[ACTIVE — WILL DISABLE]</span></div>
+    <div class="post-line delay8">Power scheme... &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="post-yellow">[BALANCED — WILL OPTIMIZE]</span></div>
+    <div class="post-line delay9">BIOS settings guide... &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="post-cyan">[AVAILABLE ON SITE]</span></div>
+    <div class="post-line delay10">System Restore Point... &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="post-ok">[WILL BE CREATED]</span></div>
+    <div class="post-line delay11">All modules loaded. Ready. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="post-ok">[OK]</span></div>
+
+    <div class="hero-title-block">
+      <div class="hero-title">STAMINA<span style="color:#fff">OPT</span></div>
+      <div class="hero-sub">// ADVANCED WINDOWS SYSTEM OPTIMIZER v2.0</div>
+      <div class="hero-desc">
+        Полная оптимизация Windows одним bat-файлом. 17 модулей: очистка, debloat, отключение телеметрии, настройка схем питания, оптимизация задержек, специальные твики для ноутбуков. Без стороннего ПО — только чистые системные команды Windows.
+      </div>
+    </div>
+
+    <div class="bios-btns">
+      <a href="staminaopt.bat" download="staminaopt.bat" class="btn-bios primary">
+        [ F2 ] СКАЧАТЬ staminaopt.bat
+      </a>
+      <a href="#bios-guide" class="btn-bios">
+        [ F7 ] НАСТРОЙКА BIOS
+      </a>
+      <a href="#features" class="btn-bios">
+        [ TAB ] ФУНКЦИИ
+      </a>
+    </div>
+
+    <div class="post-line delay13" style="margin-top:28px; font-size:12px; color:#555;">
+      Press [F2] to Download &nbsp;|&nbsp; Press [DEL] to Enter BIOS Guide &nbsp;|&nbsp; kzinlave-design.github.io/stamina/
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="bios-page">
+  <div class="bios-statusbar reveal">
+    <div class="status-item">
+      <span class="status-val">17</span>
+      <span class="status-lbl">МОДУЛЕЙ</span>
+    </div>
+    <div class="status-item">
+      <span class="status-val">100%</span>
+      <span class="status-lbl">БЕСПЛАТНО</span>
+    </div>
+    <div class="status-item">
+      <span class="status-val">0</span>
+      <span class="status-lbl">СТОРОННЕГО ПО</span>
+    </div>
+    <div class="status-item">
+      <span class="status-val">WIN10/11</span>
+      <span class="status-lbl">ПОДДЕРЖКА</span>
+    </div>
+    <div class="status-item">
+      <span class="status-val">~8KB</span>
+      <span class="status-lbl">РАЗМЕР ФАЙЛА</span>
+    </div>
+  </div>
+
+
+  <!-- =========================================================== -->
+  <!-- FEATURES -->
+  <!-- =========================================================== -->
+  <section id="features">
+    <div class="bios-section-header reveal">
+      <span>ADVANCED FEATURES — 17 MODULES</span>
+      <span class="corner">[ SECTION 1/6 ]</span>
+    </div>
+
+    <div class="grid2 reveal">
+      <div class="bios-box">
+        <h3>> BASIC CLEANUP [1–7]</h3>
+        <table class="bios-table">
+          <tr><td class="key">Temp Files</td><td class="val">%TEMP%, C:\Windows\Temp, Prefetch <span class="tag-en">[CLEANED]</span></td></tr>
+          <tr><td class="key">Recycle Bin</td><td class="val">Принудительная очистка <span class="tag-en">[EMPTIED]</span></td></tr>
+          <tr><td class="key">DNS + Network</td><td class="val">Flush DNS, reset Winsock/TCP <span class="tag-en">[RESET]</span></td></tr>
+          <tr><td class="key">Windows Update</td><td class="val">SoftwareDistribution cache <span class="tag-en">[CLEANED]</span></td></tr>
+          <tr><td class="key">Browser Caches</td><td class="val">Chrome/Edge/Firefox/Opera/Brave <span class="tag-en">[CLEANED]</span></td></tr>
+          <tr><td class="key">SFC + DISM</td><td class="val">Проверка целостности системы <span class="tag-en">[SCANNED]</span></td></tr>
+          <tr><td class="key">Disk Cleanup</td><td class="val">cleanmgr + Windows.old удаление <span class="tag-en">[DONE]</span></td></tr>
+        </table>
+      </div>
+      <div class="bios-box">
+        <h3>> DEBLOAT + TELEMETRY [8–10]</h3>
+        <table class="bios-table">
+          <tr><td class="key">UWP Remover</td><td class="val">Xbox, Maps, Solitaire, Skype, Zune... <span class="tag-en">[REMOVED]</span></td></tr>
+          <tr><td class="key">Context Menu</td><td class="val">Очистка лишних пунктов меню <span class="tag-en">[CLEANED]</span></td></tr>
+          <tr><td class="key">Telemetry</td><td class="val">Registry + hosts + tasks + services <span class="tag-dis">[DISABLED]</span></td></tr>
+          <tr><td class="key">DiagTrack</td><td class="val">Connected User Experiences <span class="tag-dis">[STOPPED]</span></td></tr>
+          <tr><td class="key">Advertising ID</td><td class="val">Рекламный идентификатор <span class="tag-dis">[OFF]</span></td></tr>
+          <tr><td class="key">Cortana Data</td><td class="val">Сбор данных ввода <span class="tag-dis">[BLOCKED]</span></td></tr>
+          <tr><td class="key">Hosts Block</td><td class="val">vortex.data.microsoft.com и др. <span class="tag-dis">[BLOCKED]</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid2 reveal">
+      <div class="bios-box">
+        <h3>> HARDWARE & LATENCY [11–13]</h3>
+        <table class="bios-table">
+          <tr><td class="key">HPET Control</td><td class="val">bcdedit — отключение HPET для снижения задержек <span class="tag-dis">[OFF]</span></td></tr>
+          <tr><td class="key">Dynamic Tick</td><td class="val">disabledynamictick для стабильного таймера <span class="tag-dis">[OFF]</span></td></tr>
+          <tr><td class="key">USB Polling</td><td class="val">Твики HidUsb/mouhid для мышей и клавиатур <span class="tag-en">[TUNED]</span></td></tr>
+          <tr><td class="key">GPU Priority</td><td class="val">GPU Priority=8, Scheduling=High для игр <span class="tag-en">[SET]</span></td></tr>
+          <tr><td class="key">Net Throttle</td><td class="val">NetworkThrottlingIndex = max <span class="tag-dis">[DISABLED]</span></td></tr>
+          <tr><td class="key">Startup Bloat</td><td class="val">Discord, Steam, Spotify, OneDrive... <span class="tag-dis">[REMOVED]</span></td></tr>
+        </table>
+      </div>
+      <div class="bios-box">
+        <h3>> POWER & LAPTOP [14–17]</h3>
+        <table class="bios-table">
+          <tr><td class="key">Custom Scheme</td><td class="val">StaminaOpt Power Scheme — CPU 100% min/max <span class="tag-en">[CREATED]</span></td></tr>
+          <tr><td class="key">Core Parking</td><td class="val">Все ядра активны под нагрузкой <span class="tag-dis">[DISABLED]</span></td></tr>
+          <tr><td class="key">Hibernate</td><td class="val">hiberfil.sys удалён <span class="tag-dis">[OFF]</span></td></tr>
+          <tr><td class="key">Wi-Fi Aggress.</td><td class="val">RoamAggressiveness=1, сканирование сетей <span class="tag-dis">[REDUCED]</span></td></tr>
+          <tr><td class="key">Thermal Throttle</td><td class="val">PowerThrottlingOff для ноутбуков <span class="tag-dis">[REDUCED]</span></td></tr>
+          <tr><td class="key">Restore Point</td><td class="val">Автоматически ДО всех изменений <span class="tag-en">[CREATED]</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- =========================================================== -->
+  <!-- BIOS GUIDE -->
+  <!-- =========================================================== -->
+  <section id="bios-guide">
+    <div class="bios-section-header reveal">
+      <span>BIOS OPTIMIZATION GUIDE</span>
+      <span class="corner">[ SECTION 2/6 ]</span>
+    </div>
+
+    <div class="safe-box reveal">
+      <span class="icon">[!]</span>
+      <span class="txt">БЕЗОПАСНОСТЬ: Перед любыми изменениями в BIOS запишите текущие значения или сфотографируйте экран. Неверные настройки могут привести к нестабильности системы. StaminaOpt создаёт точку восстановления Windows автоматически.</span>
+    </div>
+
+    <div class="tab-row reveal" id="bios-tabs">
+      <button class="tab-btn active" onclick="switchTab('bios-tabs','tab-legacy-pc')">LEGACY BIOS — ПК</button>
+      <button class="tab-btn" onclick="switchTab('bios-tabs','tab-legacy-nb')">LEGACY BIOS — НОУТБУК</button>
+      <button class="tab-btn" onclick="switchTab('bios-tabs','tab-uefi-pc')">UEFI — ПК</button>
+      <button class="tab-btn" onclick="switchTab('bios-tabs','tab-uefi-nb')">UEFI — НОУТБУК</button>
+    </div>
+
+    <!-- LEGACY PC -->
+    <div id="tab-legacy-pc" class="tab-content active">
+      <div class="bios-box">
+        <h3>> LEGACY BIOS — НАСТОЛЬНЫЙ ПК</h3>
+        <p style="color:var(--yellow); margin-bottom:12px;">Вход: DEL / F2 / F1 при загрузке ПК</p>
+        <div class="grid2">
+          <div>
+            <p style="color:var(--cyan); margin-bottom:8px;">CPU / Advanced</p>
+            <div class="step"><span class="num">01.</span><span class="txt">Найди <span class="hl">CPU Configuration → Intel SpeedStep</span> или <span class="hl">AMD Cool'n'Quiet</span> → установи <span class="hl">Disabled</span>. Это запрещает CPU снижать частоту в простое.</span></div>
+            <div class="step"><span class="num">02.</span><span class="txt">Найди <span class="hl">C-States / C1E Support</span> → установи <span class="hl">Disabled</span>. C-States — режимы сна ядер, увеличивают latency при пробуждении.</span></div>
+            <div class="step"><span class="num">03.</span><span class="txt"><span class="hl">Turbo Boost / Turbo Core</span> → оставь <span class="hl">Enabled</span>. Это позволяет CPU автоматически разгонять ядра выше номинала.</span></div>
+            <div class="step"><span class="num">04.</span><span class="txt"><span class="hl">Hyper-Threading (Intel) / SMT (AMD)</span> → <span class="hl">Enabled</span>. Отключать только если тест показывает регресс в твоей задаче.</span></div>
+          </div>
+          <div>
+            <p style="color:var(--cyan); margin-bottom:8px;">DRAM / Memory</p>
+            <div class="step"><span class="num">05.</span><span class="txt">Найди <span class="hl">XMP / EXPO Profile</span> (Intel XMP / AMD EXPO) → установи <span class="hl">Profile 1</span>. Включает заявленную производителем частоту RAM.</span></div>
+            <div class="step"><span class="num">06.</span><span class="txt">Проверь что в <span class="hl">DRAM Frequency</span> установилась правильная частота (например 3200 или 3600 МГц).</span></div>
+            <div class="step"><span class="num">07.</span><span class="txt">В старых BIOS XMP может называться <span class="hl">OC Profile</span> или <span class="hl">Memory Preset</span>.</span></div>
+            <div class="step"><span class="num">08.</span><span class="txt">Сохрани: <span class="hl">F10 → Save & Exit</span>. Если система не запускается — сброс CMOS: вытащи батарейку на 10 сек.</span></div>
+          </div>
+        </div>
+        <div class="warn-box" style="margin-top:16px;">
+          <span class="icon">[!]</span>
+          <span class="txt">На очень старых Legacy BIOS (до 2012 года) часть этих опций может отсутствовать или называться иначе. Ищи по ключевым словам: "Enhanced Halt", "C1E", "EIST", "Vanderpool".</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEGACY NOTEBOOK -->
+    <div id="tab-legacy-nb" class="tab-content">
+      <div class="bios-box">
+        <h3>> LEGACY BIOS — НОУТБУК (HP, Lenovo, ASUS, Acer)</h3>
+        <p style="color:var(--yellow); margin-bottom:12px;">Вход: F2 / F10 / ESC / DEL при загрузке ноутбука</p>
+        <div class="grid2">
+          <div>
+            <p style="color:var(--cyan); margin-bottom:8px;">Performance</p>
+            <div class="step"><span class="num">01.</span><span class="txt">На ноутбуках Legacy BIOS возможностей мало. Ищи раздел <span class="hl">Power Management</span> или <span class="hl">Advanced</span>.</span></div>
+            <div class="step"><span class="num">02.</span><span class="txt"><span class="hl">CPU SpeedStep / Cool'n'Quiet</span> → на ноутбуках <span class="hl">ОСТАВЬ Enabled</span> или отключай только для стационарной работы от сети, т.к. это влияет на нагрев.</span></div>
+            <div class="step"><span class="num">03.</span><span class="txt"><span class="hl">Intel Turbo Boost</span> → <span class="hl">Enabled</span>. Важно для кратковременных нагрузок.</span></div>
+            <div class="step"><span class="num">04.</span><span class="txt">Если есть опция <span class="hl">Fan Control</span> → установи <span class="hl">Performance</span> или <span class="hl">Aggressive</span> — так вентиляторы будут активнее, CPU не будет перегреваться.</span></div>
+          </div>
+          <div>
+            <p style="color:var(--cyan); margin-bottom:8px;">HP 15s / специфика</p>
+            <div class="step"><span class="num">05.</span><span class="txt">HP: вход через <span class="hl">F10</span> при загрузке. В BIOS найди <span class="hl">System Configuration → Device Configurations</span>.</span></div>
+            <div class="step"><span class="num">06.</span><span class="txt">На HP 15s в BIOS минимум настроек — основная оптимизация производительности делается через <span class="hl">Windows + StaminaOpt</span>.</span></div>
+            <div class="step"><span class="num">07.</span><span class="txt">Проверь что <span class="hl">Virtualization Technology</span> включена — это нужно для WSL, VM и некоторых игр.</span></div>
+            <div class="step"><span class="num">08.</span><span class="txt">Secure Boot можно оставить включённым — он не влияет на производительность.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- UEFI PC -->
+    <div id="tab-uefi-pc" class="tab-content">
+      <div class="bios-box">
+        <h3>> UEFI BIOS — НАСТОЛЬНЫЙ ПК (ASUS, MSI, Gigabyte, ASRock)</h3>
+        <p style="color:var(--yellow); margin-bottom:12px;">Вход: DEL / F2 при загрузке → переключись в <span style="color:var(--cyan)">Advanced Mode (F7)</span></p>
+        <div class="grid2">
+          <div>
+            <p style="color:var(--cyan); margin-bottom:8px;">CPU / OC Settings</p>
+            <div class="step"><span class="num">01.</span><span class="txt"><span class="hl">AI Overclock Tuner / XMP</span> (ASUS) или <span class="hl">XMP/EXPO</span> (MSI/Gigabyte) → <span class="hl">Profile 1</span>. Активирует заявленную частоту RAM.</span></div>
+            <div class="step"><span class="num">02.</span><span class="txt">CPU Power Management → <span class="hl">Enhanced Intel SpeedStep (EIST)</span> → <span class="hl">Disabled</span>. Или на AMD: <span class="hl">AMD Cool'n'Quiet → Disabled</span>.</span></div>
+            <div class="step"><span class="num">03.</span><span class="txt"><span class="hl">C-States → Disabled</span>. Найди в Advanced → CPU Configuration. Отключает все режимы сна ядер (C1, C3, C6, C7, C8).</span></div>
+            <div class="step"><span class="num">04.</span><span class="txt"><span class="hl">Power Limit (PL1/PL2, TDP)</span> → установи значения выше стандартных (например PL1=125W, PL2=250W для Intel) чтобы CPU не сбрасывал частоту под нагрузкой.</span></div>
+          </div>
+          <div>
+            <p style="color:var(--cyan); margin-bottom:8px;">Chipset / PCIe / GPU</p>
+            <div class="step"><span class="num">05.</span><span class="txt"><span class="hl">Resizable BAR / Re-Size BAR Support → Enabled</span>. В связке с NVIDIA RTX или AMD RX даёт до +15% FPS в играх. Требует UEFI + Windows 10 1803+.</span></div>
+            <div class="step"><span class="num">06.</span><span class="txt">PCIe Slot → установи <span class="hl">PCIe Gen 4.0 / Gen 5.0</span> если видеокарта поддерживает. Для GPU обычно Gen 4 x16.</span></div>
+            <div class="step"><span class="num">07.</span><span class="txt"><span class="hl">Above 4G Decoding → Enabled</span>. Обязательно для активации Resizable BAR.</span></div>
+            <div class="step"><span class="num">08.</span><span class="txt">Сохрани: <span class="hl">F10 → Yes</span>. Проверь стабильность 30 минут — если вылеты/BSoD, сбрось XMP/EXPO и включай постепенно.</span></div>
+          </div>
+        </div>
+        <div class="safe-box" style="margin-top:16px;">
+          <span class="icon">[OK]</span>
+          <span class="txt">После активации Resizable BAR в Windows: Панель управления NVIDIA → Manage 3D Settings → включи Resizable BAR. Или в AMD Software → Graphics → Advanced → Resizable BAR → On.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- UEFI NOTEBOOK -->
+    <div id="tab-uefi-nb" class="tab-content">
+      <div class="bios-box">
+        <h3>> UEFI BIOS — НОУТБУК (ASUS, Lenovo, HP, MSI, Acer)</h3>
+        <p style="color:var(--yellow); margin-bottom:12px;">Вход: F2 / DEL / F10 / Fn+F2 при загрузке</p>
+        <div class="grid2">
+          <div>
+            <p style="color:var(--cyan); margin-bottom:8px;">Performance / Thermal</p>
+            <div class="step"><span class="num">01.</span><span class="txt"><span class="hl">ASUS ROG/TUF</span>: в разделе <span class="hl">Performance Mode</span> выбери <span class="hl">Turbo / Enthusiast</span>. Это снимает TDP-ограничения.</span></div>
+            <div class="step"><span class="num">02.</span><span class="txt"><span class="hl">Fan Profile</span> → <span class="hl">Performance / Full Speed</span>. Агрессивный охлаждающий профиль предотвращает тротлинг CPU/GPU.</span></div>
+            <div class="step"><span class="num">03.</span><span class="txt"><span class="hl">C-States / Intel Speed Shift</span> → на ноутбуке <span class="hl">оставь Enabled</span>. Отключение ведёт к перегреву и быстрой разрядке батареи.</span></div>
+            <div class="step"><span class="num">04.</span><span class="txt"><span class="hl">DRAM XMP/EXPO</span> → если ноутбук поддерживает (MSI, ASUS ROG) — включи <span class="hl">Profile 1</span>. Большинство обычных ноутбуков (HP, Acer) не имеют этой опции.</span></div>
+          </div>
+          <div>
+            <p style="color:var(--cyan); margin-bottom:8px;">GPU / Lenovo / MSI</p>
+            <div class="step"><span class="num">05.</span><span class="txt"><span class="hl">Lenovo</span>: F1 или Fn+F2. В разделе <span class="hl">Configuration</span> найди <span class="hl">ITS Thermal Management</span> → <span class="hl">Extreme Performance</span>.</span></div>
+            <div class="step"><span class="num">06.</span><span class="txt"><span class="hl">MSI Dragon Center / Optix</span>: <span class="hl">GPU Mode → Discrete GPU Mode</span> (отключает iGPU и направляет весь трафик через дискретку) — максимум производительности в играх.</span></div>
+            <div class="step"><span class="num">07.</span><span class="txt"><span class="hl">Resizable BAR</span> на ноутбуках поддерживается в MSI GE/GP серии и ASUS ROG. Найди в <span class="hl">Advanced → PCI Subsystem Settings</span>.</span></div>
+            <div class="step"><span class="num">08.</span><span class="txt">Для HP 15s: основные твики недоступны в BIOS. Используй <span class="hl">HP Command Center</span> или <span class="hl">Windows Power Options</span> + StaminaOpt.</span></div>
+          </div>
+        </div>
+        <div class="warn-box" style="margin-top:16px;">
+          <span class="icon">[!]</span>
+          <span class="txt">БАЛАНС для ноутбука: не отключай SpeedStep/C-States полностью. Лучше использовать кастомный план питания StaminaOpt + агрессивный профиль вентилятора. Так CPU работает быстро, но не перегревается.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- =========================================================== -->
+  <!-- GPU PROFILES -->
+  <!-- =========================================================== -->
+  <section id="gpu">
+    <div class="bios-section-header reveal">
+      <span>GPU PROFILES — AMD & NVIDIA</span>
+      <span class="corner">[ SECTION 3/6 ]</span>
+    </div>
+
+    <div class="grid2 reveal">
+      <!-- NVIDIA DESKTOP -->
+      <div class="bios-box">
+        <h3>> NVIDIA — НАСТОЛЬНЫЙ ПК</h3>
+        <table class="bios-table">
+          <tr><td class="key">Power Limit</td><td class="val">Панель управления NVIDIA → Manage 3D Settings → Power management mode → <span class="tag-en">Prefer maximum performance</span></td></tr>
+          <tr><td class="key">Resizable BAR</td><td class="val">3D Settings → Resizable BAR → <span class="tag-en">On</span> (RTX 3000+)</td></tr>
+          <tr><td class="key">Low Latency</td><td class="val">Low Latency Mode → <span class="tag-en">Ultra</span> — снижает input lag</td></tr>
+          <tr><td class="key">Shader Cache</td><td class="val">Shader Cache Size → <span class="tag-en">100GB</span> — ускоряет загрузку игр</td></tr>
+          <tr><td class="key">DLSS/DLAA</td><td class="val">Image Scaling → On если нет DLSS в игре</td></tr>
+          <tr><td class="key">Vertical Sync</td><td class="val">Выключи глобально, включай в игре если нужно <span class="tag-dis">[OFF]</span></td></tr>
+        </table>
+        <div class="safe-box" style="margin-top:12px;">
+          <span class="icon">[>]</span>
+          <span class="txt">MSI Afterburner: Power Limit +20%, Temp Limit +85°C для максимального буста частот.</span>
+        </div>
+      </div>
+
+      <!-- AMD DESKTOP -->
+      <div class="bios-box">
+        <h3>> AMD — НАСТОЛЬНЫЙ ПК</h3>
+        <table class="bios-table">
+          <tr><td class="key">Anti-Lag+</td><td class="val">AMD Software → Graphics → Anti-Lag+ → <span class="tag-en">Enabled</span>. Снижает input lag в DX11/DX12.</td></tr>
+          <tr><td class="key">Radeon Boost</td><td class="val">Radeon Boost → <span class="tag-en">Enabled</span> для динамического снижения разрешения при движении.</td></tr>
+          <tr><td class="key">Resizable BAR</td><td class="val">Smart Access Memory → <span class="tag-en">On</span>. Требует UEFI + EXPO в BIOS.</td></tr>
+          <tr><td class="key">REBAR</td><td class="val">Advanced → Resizable BAR → <span class="tag-en">On</span></td></tr>
+          <tr><td class="key">Image Sharpening</td><td class="val">RSR (Radeon Super Resolution) вместо TAA</td></tr>
+          <tr><td class="key">Overdrive</td><td class="val">Performance → Tuning → Manual → Power Limit +20%</td></tr>
+        </table>
+        <div class="safe-box" style="margin-top:12px;">
+          <span class="icon">[>]</span>
+          <span class="txt">AMD: включи EXPO в BIOS для разгона RAM до заявленной частоты — это даёт +5-15% CPU производительности.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2 reveal">
+      <!-- NVIDIA LAPTOP -->
+      <div class="bios-box">
+        <h3>> NVIDIA — НОУТБУК</h3>
+        <table class="bios-table">
+          <tr><td class="key">Plugged In Mode</td><td class="val">Power management → <span class="tag-en">Prefer max performance</span> только при питании от сети</td></tr>
+          <tr><td class="key">Battery Mode</td><td class="val">Power management → <span class="tag-en">Optimal power</span> для сохранения батареи</td></tr>
+          <tr><td class="key">Max Frame Rate</td><td class="val">Ограничь до 60/144 FPS — снизит нагрев и не снизит субъективное качество <span class="tag-warn">[РЕКОМЕНДУЕТСЯ]</span></td></tr>
+          <tr><td class="key">Low Latency</td><td class="val"><span class="tag-en">Ultra</span> — только при питании от сети</td></tr>
+          <tr><td class="key">MSI Afterburner</td><td class="val">Power Limit +10% (осторожно, следи за температурой, не выше 90°C)</td></tr>
+          <tr><td class="key">Thermal Pad</td><td class="val">Если ноутбуку 2+ года — замена термопасты даст -15°C <span class="tag-warn">[СОВЕТ]</span></td></tr>
+        </table>
+      </div>
+
+      <!-- AMD LAPTOP -->
+      <div class="bios-box">
+        <h3>> AMD — НОУТБУК</h3>
+        <table class="bios-table">
+          <tr><td class="key">Performance Mode</td><td class="val">AMD Software → System → PowerTune → <span class="tag-en">Performance</span> при питании от сети</td></tr>
+          <tr><td class="key">Anti-Lag+</td><td class="val"><span class="tag-en">Enabled</span> — снижает input lag без серьёзного удара по FPS</td></tr>
+          <tr><td class="key">Radeon Chill</td><td class="val"><span class="tag-dis">Off</span> для максимума FPS, <span class="tag-en">On</span> для снижения нагрева в играх</td></tr>
+          <tr><td class="key">RSR</td><td class="val">Radeon Super Resolution → <span class="tag-en">On</span> — апскейл без нагрузки</td></tr>
+          <tr><td class="key">TDP Control</td><td class="val">Ограничь TDP через AMD PBO (Precision Boost Overdrive) для стабильности под нагрузкой</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- =========================================================== -->
+  <!-- LAPTOP SECTION -->
+  <!-- =========================================================== -->
+  <section id="laptop">
+    <div class="bios-section-header reveal">
+      <span>LAPTOP SPECIAL — HP 15s & OTHERS</span>
+      <span class="corner">[ SECTION 4/6 ]</span>
+    </div>
+
+    <div class="grid3 reveal">
+      <div class="bios-box">
+        <h3>> BATTERY HEALTH</h3>
+        <p>Ограничение заряда до 80% при постоянной работе от сети продлевает жизнь батареи в 2-3 раза.</p>
+        <div class="step"><span class="num">HP:</span><span class="txt">HP Battery Health Manager в BIOS (F10) → <span class="hl">Maximize my battery health</span></span></div>
+        <div class="step"><span class="num">Lenovo:</span><span class="txt">Lenovo Vantage → Power → Battery Charge Threshold → 80%</span></div>
+        <div class="step"><span class="num">ASUS:</span><span class="txt">MyASUS → Battery Care → <span class="hl">80% limit mode</span></span></div>
+        <div class="step"><span class="num">CMD:</span><span class="txt"><span class="hl">powercfg /energy</span> для анализа состояния батареи</span></div>
+      </div>
+      <div class="bios-box">
+        <h3>> WI-FI AGGRESSIVENESS</h3>
+        <p>Снижение частоты фонового сканирования сетей убирает микро-фризы в онлайн-играх.</p>
+        <div class="step"><span class="num">01.</span><span class="txt">Диспетчер устройств → Сетевые адаптеры → Свойства Wi-Fi карты</span></div>
+        <div class="step"><span class="num">02.</span><span class="txt">Вкладка <span class="hl">Дополнительно / Advanced</span></span></div>
+        <div class="step"><span class="num">03.</span><span class="txt">Найди <span class="hl">Roaming Aggressiveness</span> → установи <span class="hl">Lowest (1)</span></span></div>
+        <div class="step"><span class="num">04.</span><span class="txt">Найди <span class="hl">Background Scanning</span> → <span class="hl">Disabled</span></span></div>
+        <p style="margin-top:10px; color:var(--gray);">StaminaOpt делает это автоматически через реестр.</p>
+      </div>
+      <div class="bios-box">
+        <h3>> THERMAL MANAGEMENT</h3>
+        <p>Баланс производительности и температуры для устойчивой работы под нагрузкой.</p>
+        <div class="step"><span class="num">01.</span><span class="txt">Схема питания <span class="hl">StaminaOpt Performance</span> создаётся автоматически батом</span></div>
+        <div class="step"><span class="num">02.</span><span class="txt">CPU: min 100% (нет throttling в простое), max 100%</span></div>
+        <div class="step"><span class="num">03.</span><span class="txt">Отключи <span class="hl">PowerThrottlingOff</span> для стабильных частот под нагрузкой</span></div>
+        <div class="step"><span class="num">04.</span><span class="txt">Следи за температурой: HWiNFO64 → CPU Package → не выше <span class="hl">95°C</span></span></div>
+        <div class="step"><span class="num">05.</span><span class="txt">Чистка от пыли раз в 6 мес = -10-20°C и +10-15% производительности</span></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- =========================================================== -->
+  <!-- DEBLOAT -->
+  <!-- =========================================================== -->
+  <section id="debloat">
+    <div class="bios-section-header reveal">
+      <span>SYSTEM SLIMMING — DEBLOAT</span>
+      <span class="corner">[ SECTION 5/6 ]</span>
+    </div>
+
+    <div class="grid2 reveal">
+      <div class="bios-box">
+        <h3>> UWP APP UNINSTALLER</h3>
+        <p style="margin-bottom:12px;">Приложения которые StaminaOpt удаляет автоматически:</p>
+        <table class="bios-table">
+          <tr><td class="key">Xbox Suite</td><td class="val">XblAuthManager, XblGameSave, XboxGip, XboxNetApi <span class="tag-dis">[REMOVED]</span></td></tr>
+          <tr><td class="key">Bing Weather/News</td><td class="val">Висят в фоне и жрут RAM <span class="tag-dis">[REMOVED]</span></td></tr>
+          <tr><td class="key">Zune Music/Video</td><td class="val">Наследие Windows 8 <span class="tag-dis">[REMOVED]</span></td></tr>
+          <tr><td class="key">Maps</td><td class="val">GPS-сервис в фоне <span class="tag-dis">[REMOVED]</span></td></tr>
+          <tr><td class="key">Solitaire</td><td class="val">С рекламой и подпиской <span class="tag-dis">[REMOVED]</span></td></tr>
+          <tr><td class="key">Mixed Reality</td><td class="val">VR-платформа которой нет <span class="tag-dis">[REMOVED]</span></td></tr>
+          <tr><td class="key">SkypeApp</td><td class="val">UWP-версия Skype <span class="tag-dis">[REMOVED]</span></td></tr>
+          <tr><td class="key">Advertising SDK</td><td class="val">Рекламная платформа Microsoft <span class="tag-dis">[REMOVED]</span></td></tr>
+        </table>
+      </div>
+      <div class="bios-box">
+        <h3>> TELEMETRY HARD-DISABLE</h3>
+        <p style="margin-bottom:12px;">Полная блокировка каналов сбора данных:</p>
+        <table class="bios-table">
+          <tr><td class="key">Registry</td><td class="val">AllowTelemetry=0 на уровне политик <span class="tag-dis">[BLOCKED]</span></td></tr>
+          <tr><td class="key">Hosts File</td><td class="val">vortex.data.microsoft.com → 0.0.0.0 <span class="tag-dis">[BLOCKED]</span></td></tr>
+          <tr><td class="key">Scheduled Tasks</td><td class="val">Compatibility Appraiser, Consolidator, UsbCeip <span class="tag-dis">[DISABLED]</span></td></tr>
+          <tr><td class="key">DiagTrack</td><td class="val">Connected User Experiences and Telemetry <span class="tag-dis">[STOPPED]</span></td></tr>
+          <tr><td class="key">dmwappushsvc</td><td class="val">WAP Push Message Routing Service <span class="tag-dis">[STOPPED]</span></td></tr>
+          <tr><td class="key">CEIP</td><td class="val">Customer Experience Improvement Program <span class="tag-dis">[DISABLED]</span></td></tr>
+          <tr><td class="key">App Compat</td><td class="val">AppCompat Inventory, AITEnable <span class="tag-dis">[OFF]</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- =========================================================== -->
+  <!-- HARDWARE & LATENCY -->
+  <!-- =========================================================== -->
+  <section id="hardware">
+    <div class="bios-section-header reveal">
+      <span>HARDWARE & LATENCY — ADVANCED</span>
+      <span class="corner">[ SECTION 6/6 ]</span>
+    </div>
+
+    <div class="grid3 reveal">
+      <div class="bios-box">
+        <h3>> HPET & TIMERS</h3>
+        <p style="margin-bottom:10px;">Управление системными таймерами через bcdedit:</p>
+        <div class="terminal">
+          <div class="term-bar"><div class="td r"></div><div class="td y"></div><div class="td g"></div><span class="term-ttl">cmd (admin)</span></div>
+          <div class="term-body">
+            <div class="tl"><span class="tp">></span><span class="tcmt">:: Отключить HPET</span></div>
+            <div class="tl"><span class="tp">></span><span class="tc">bcdedit /deletevalue useplatformclock</span></div>
+            <div class="tl"><span class="tp">></span><span class="tc">bcdedit /set useplatformtick yes</span></div>
+            <div class="tl"><span class="tp">></span><span class="tc">bcdedit /set disabledynamictick yes</span></div>
+            <div class="tl"><span class="tp">></span><span class="tok">[OK] Таймеры оптимизированы</span></div>
+          </div>
+        </div>
+        <p style="margin-top:10px; font-size:12px; color:var(--gray);">StaminaOpt применяет это автоматически.</p>
+      </div>
+      <div class="bios-box">
+        <h3>> USB POLLING RATE</h3>
+        <p style="margin-bottom:10px;">Снижение задержки для игровых периферий:</p>
+        <table class="bios-table">
+          <tr><td class="key">HidUsb PollRate</td><td class="val">= 1 (максимум) <span class="tag-en">[SET]</span></td></tr>
+          <tr><td class="key">kbdhid PollRate</td><td class="val">= 1 для клавиатур <span class="tag-en">[SET]</span></td></tr>
+          <tr><td class="key">MouseDataQueue</td><td class="val">= 100 пакетов <span class="tag-en">[SET]</span></td></tr>
+        </table>
+        <p style="margin-top:10px; font-size:12px; color:var(--gray);">Дополнительно: в ПО мыши (Logitech G HUB, Razer Synapse) установи Polling Rate вручную на 1000Hz или 4000Hz.</p>
+      </div>
+      <div class="bios-box">
+        <h3>> GPU & GAME PRIORITY</h3>
+        <p style="margin-bottom:10px;">Системные приоритеты для игр:</p>
+        <table class="bios-table">
+          <tr><td class="key">GPU Priority</td><td class="val">SystemProfile\Tasks\Games → GPU Priority = 8 <span class="tag-en">[HIGH]</span></td></tr>
+          <tr><td class="key">CPU Priority</td><td class="val">Priority = 6, Scheduling = High <span class="tag-en">[SET]</span></td></tr>
+          <tr><td class="key">Net Throttle</td><td class="val">NetworkThrottlingIndex = 0xFFFFFFFF <span class="tag-dis">[DISABLED]</span></td></tr>
+          <tr><td class="key">SystemResponse</td><td class="val">SystemResponsiveness = 0 <span class="tag-en">[GAMES FIRST]</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- TERMINAL PREVIEW -->
+    <div class="terminal reveal">
+      <div class="term-bar"><div class="td r"></div><div class="td y"></div><div class="td g"></div><span class="term-ttl">staminaopt.bat — Administrator — Windows PowerShell</span></div>
+      <div class="term-body">
+        <div class="tl"><span class="tp">C:\></span><span class="tc">staminaopt.bat</span></div>
+        <div class="tl"><span class="tcmt">// StaminaOpt v2.0 — kzinlave-design.github.io/stamina/</span></div>
+        <br>
+        <div class="tl"><span class="tp">[SAFETY]</span><span class="tc"> Creating System Restore Point...</span></div>
+        <div class="tl"><span class="tp">[SAFETY]</span><span class="tok">      [OK] Restore Point created</span></div>
+        <div class="tl"><span class="tp">[1/17]</span><span class="tc">  Cleaning temporary files...</span></div>
+        <div class="tl"><span class="tp">&nbsp;</span><span class="tok">         [OK] Temporary files cleaned</span></div>
+        <div class="tl"><span class="tp">[8/17]</span><span class="tc">  Removing UWP bloatware apps...</span></div>
+        <div class="tl"><span class="tp">&nbsp;</span><span class="tok">         [OK] UWP bloatware removed</span></div>
+        <div class="tl"><span class="tp">[10/17]</span><span class="tc"> Hard-disabling telemetry...</span></div>
+        <div class="tl"><span class="tp">&nbsp;</span><span class="tok">         [OK] Telemetry hard-disabled (registry + hosts + services)</span></div>
+        <div class="tl"><span class="tp">[11/17]</span><span class="tc"> Configuring HPET and system timers...</span></div>
+        <div class="tl"><span class="tp">&nbsp;</span><span class="tok">         [OK] HPET disabled, dynamic tick disabled (lower latency)</span></div>
+        <div class="tl"><span class="tp">[14/17]</span><span class="tc"> Creating StaminaOpt Custom Power Scheme...</span></div>
+        <div class="tl"><span class="tp">&nbsp;</span><span class="tok">         [OK] StaminaOpt Custom Power Scheme created and activated</span></div>
+        <div class="tl"><span class="tp">[16/17]</span><span class="tc"> Applying laptop-specific tweaks...</span></div>
+        <div class="tl"><span class="tp">&nbsp;</span><span class="tok">         [OK] Wi-Fi aggressiveness reduced, thermal tweaks applied</span></div>
+        <br>
+        <div class="tl"><span class="tok">OPTIMIZATION COMPLETE! 17/17 modules done.</span></div>
+        <div class="tl"><span class="tcmt">Restart recommended. Visit: kzinlave-design.github.io/stamina/</span></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- =========================================================== -->
+  <!-- DOWNLOAD -->
+  <!-- =========================================================== -->
+  <section id="download" style="padding:0 0 40px;">
+    <div class="bios-section-header reveal">
+      <span>DOWNLOAD</span>
+      <span class="corner">[ STABLE RELEASE v2.0 ]</span>
+    </div>
+
+    <div class="safe-box reveal">
+      <span class="icon">[!]</span>
+      <span class="txt">БЕЗОПАСНОСТЬ: StaminaOpt автоматически создаёт точку восстановления системы ДО применения любых изменений. При проблемах: Win+R → rstrui → откатиться.</span>
+    </div>
+
+    <div class="download-wrap reveal">
+      <div class="dl-title">[ DOWNLOAD staminaopt.bat ]</div>
+      <p style="color:var(--gray); font-size:13px; margin-bottom:20px;">Версия 2.0 — 17 модулей — Только системные команды Windows — 0 зависимостей</p>
+      <a href="staminaopt.bat" download="staminaopt.bat" class="btn-bios primary" style="font-size:15px; padding:14px 32px;">
+        [ F2 ] СКАЧАТЬ staminaopt.bat (~8 KB)
+      </a>
+      <div class="dl-info">Правой кнопкой → Запуск от имени администратора &nbsp;|&nbsp; Windows 10 / 11</div>
+    </div>
+
+    <div class="grid3 reveal">
+      <div class="bios-box">
+        <h3>> КАК ЗАПУСТИТЬ</h3>
+        <div class="step"><span class="num">1.</span><span class="txt">Скачай <span class="hl">staminaopt.bat</span></span></div>
+        <div class="step"><span class="num">2.</span><span class="txt">Правая кнопка мыши → <span class="hl">Запуск от имени администратора</span></span></div>
+        <div class="step"><span class="num">3.</span><span class="txt">SmartScreen: <span class="hl">Подробнее → Выполнить</span></span></div>
+        <div class="step"><span class="num">4.</span><span class="txt">Дождись завершения (~5-15 мин)</span></div>
+        <div class="step"><span class="num">5.</span><span class="txt">Перезагрузи ПК</span></div>
+      </div>
+      <div class="bios-box">
+        <h3>> ТРЕБОВАНИЯ</h3>
+        <table class="bios-table">
+          <tr><td class="key">ОС</td><td class="val">Windows 10 / 11</td></tr>
+          <tr><td class="key">Права</td><td class="val">Администратор</td></tr>
+          <tr><td class="key">Зависимости</td><td class="val">Нет (чистый .bat)</td></tr>
+          <tr><td class="key">Размер</td><td class="val">~8 KB</td></tr>
+          <tr><td class="key">Время</td><td class="val">5–15 минут</td></tr>
+        </table>
+      </div>
+      <div class="bios-box">
+        <h3>> ПОСЛЕ ЗАПУСКА</h3>
+        <div class="step"><span class="num">✓</span><span class="txt">Точка восстановления создана автоматически</span></div>
+        <div class="step"><span class="num">✓</span><span class="txt">17 модулей применены последовательно</span></div>
+        <div class="step"><span class="num">✓</span><span class="txt">Лог выводится в реальном времени</span></div>
+        <div class="step"><span class="num">✓</span><span class="txt">Спрашивает перезагрузку в конце</span></div>
+        <div class="step"><span class="num">✓</span><span class="txt">Откат через: Win+R → rstrui</span></div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /bios-page -->
+
+<!-- BIOS LEGEND BAR -->
+<div class="bios-legend">
+  <span>[ F2 ]</span> Скачать &nbsp;
+  <span>[ F7 ]</span> BIOS Guide &nbsp;
+  <span>[ ESC ]</span> Главная &nbsp;
+  <span>[ TAB ]</span> Функции &nbsp;
+  <span>[ DEL ]</span> Changelog &nbsp;
+  <span>| kzinlave-design.github.io/stamina/</span>
+</div>
+
+<footer>
+  <span class="foot-logo">STAMINAOPT v2.0</span>
+  <span class="foot-copy">© 2025 kzinlave-design.github.io/stamina/ — Free & Open Source</span>
+  <a href="https://kzinlave-design.github.io/stamina/" class="foot-link">САЙТ →</a>
+</footer>
+
+<script>
+// TAB SWITCHER
+function switchTab(groupId, targetId) {
+  const group = document.getElementById(groupId);
+  const allBtns = group.querySelectorAll('.tab-btn');
+  const allContents = group.parentElement.querySelectorAll('.tab-content');
+  allBtns.forEach(b => b.classList.remove('active'));
+  allContents.forEach(c => c.classList.remove('active'));
+  document.getElementById(targetId).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// SCROLL REVEAL
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('vis'); obs.unobserve(e.target); } });
+}, { threshold: 0.08 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// NAV ACTIVE
+const navLinks = document.querySelectorAll('.bios-nav a');
+const sections = document.querySelectorAll('section[id], div[id="hero"]');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  sections.forEach(s => { if(window.scrollY >= s.offsetTop - 100) cur = s.id; });
+  navLinks.forEach(a => {
+    a.classList.remove('active');
+    if(a.getAttribute('href') === '#' + cur) a.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
